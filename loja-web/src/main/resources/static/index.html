@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Loja Web Legado - UTFPR</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 20px auto; padding: 0 15px; }
+        .card { border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 6px; }
+        input, select, button { padding: 8px; margin: 5px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    </style>
+</head>
+<body>
+    <h2>Loja Web Legado (E-commerce)</h2>
+
+    <div class="card">
+        <h3>1. Escolha o Produto</h3>
+        <select id="produtoSelect" onchange="atualizarValor()"></select>
+        <p>Valor Total (R$): <input type="number" id="valorTotal" step="0.01"></p>
+    </div>
+
+    <div class="card">
+        <h3>2. Endereço de Entrega (CEP)</h3>
+        <input type="text" id="cep" placeholder="Ex: 85900-000" onblur="buscarCep()">
+        <button type="button" onclick="buscarCep()">Buscar CEP</button><br>
+        <input type="text" id="logradouro" placeholder="Logradouro" readonly style="width: 60%">
+        <input type="text" id="cidade" placeholder="Cidade/UF" readonly style="width: 30%">
+    </div>
+
+    <div class="card">
+        <h3>3. Pagamento</h3>
+        <input type="text" id="cartao" placeholder="Número do Cartão" value="4111-1111-1111-1111">
+        <button onclick="finalizarCompra()" style="background:#28a745; color:white; border:none; cursor:pointer;">Confirmar Compra</button>
+    </div>
+
+    <div class="card">
+        <h3>Pedidos no MongoDB <button onclick="carregarPedidos()">Atualizar Status</button></h3>
+        <table>
+            <thead><tr><th>ID</th><th>Produto</th><th>Valor</th><th>Status</th></tr></thead>
+            <tbody id="tabelaPedidos"></tbody>
+        </table>
+    </div>
+
+    <script>
+        let produtos = [];
+
+        async function init() {
+            const res = await fetch('http://localhost:8082/produtos');
+            produtos = await res.json();
+            const select = document.getElementById('produtoSelect');
+            produtos.forEach((p, idx) => {
+                select.innerHTML += `<option value="${idx}">${p.nome} - R$ ${p.preco}</option>`;
+            });
+            atualizarValor();
+            carregarPedidos();
+        }
+
+        function atualizarValor() {
+            const p = produtos[document.getElementById('produtoSelect').value];
+            if (p) document.getElementById('valorTotal').value = p.preco;
+        }
+
+        async function buscarCep() {
+            const cep = document.getElementById('cep').value;
+            const res = await fetch(`http://localhost:8081/cep/${cep}`);
+            if (res.ok) {
+                const end = await res.json();
+                document.getElementById('logradouro').value = `${end.logradouro}, ${end.bairro}`;
+                document.getElementById('cidade').value = `${end.cidade}/${end.uf}`;
+            } else {
+                alert('CEP não encontrado no enderecos.json!');
+            }
+        }
+
+        async function finalizarCompra() {
+            const p = produtos[document.getElementById('produtoSelect').value];
+            const payload = {
+                produto: p.nome,
+                valorTotal: parseFloat(document.getElementById('valorTotal').value),
+                cep: document.getElementById('cep').value,
+                endereco: document.getElementById('logradouro').value,
+                cartao: document.getElementById('cartao').value
+            };
+            await fetch('/api/pedidos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            alert('Compra enviada para o sistema legado!');
+            setTimeout(carregarPedidos, 1000);
+        }
+
+        async function carregarPedidos() {
+            const res = await fetch('/api/pedidos');
+            const pedidos = await res.json();
+            const tbody = document.getElementById('tabelaPedidos');
+            tbody.innerHTML = pedidos.map(p =>
+                `<tr><td>${p._id}</td><td>${p.produto}</td><td>R$ ${p.valorTotal}</td><td><b>${p.status}</b></td></tr>`
+            ).join('');
+        }
+
+        init();
+    </script>
+</body>
+</html>
