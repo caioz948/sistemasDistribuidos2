@@ -18,7 +18,7 @@ public class EntregaListener {
     public void despacharEntrega(String mensagemJson) {
         String pedidoId = Document.parse(mensagemJson).getString("pedidoId");
         System.out.println("[Entrega Service] Produtos separados para entrega do pedido: " + pedidoId);
-        // Passo 13
+        
         rabbitTemplate.convertAndSend("fila.email", "Pedido #" + pedidoId + ": Seus produtos já estão com a transportadora!");
     }
 }

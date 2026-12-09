@@ -51,10 +51,10 @@ public class GerenciadorEventosService {
 
                         System.out.println("[Gerenciador] Novo pedido detectado no MongoDB: " + id);
 
-                        // Passo 6: E-mail de confirmação da compra
+                        
                         rabbitTemplate.convertAndSend("fila.email", "Pedido #" + id + " recebido com sucesso! Aguardando pagamento.");
 
-                        // Passo 7: Envia para processamento de pagamento
+                        
                         rabbitTemplate.convertAndSend("fila.pagamento", json);
                     }
                 }
@@ -64,7 +64,7 @@ public class GerenciadorEventosService {
         });
     }
 
-    // Passo 10 (Caminho de Sucesso)
+   
     @RabbitListener(queues = "fila.compra.concluida")
     public void finalizarCompra(String mensagemJson) {
         Document doc = Document.parse(mensagemJson);
@@ -78,7 +78,7 @@ public class GerenciadorEventosService {
         System.out.println("[Gerenciador] Status atualizado para CONCLUIDA no MongoDB -> Pedido: " + pedidoId);
     }
 
-    // Passo 10 (Caminho de Erro via DLQ)
+   
     @RabbitListener(queues = "fila.pagamento.dlq")
     public void tratarErroPagamento(String mensagemJson) {
         Document doc = Document.parse(mensagemJson);

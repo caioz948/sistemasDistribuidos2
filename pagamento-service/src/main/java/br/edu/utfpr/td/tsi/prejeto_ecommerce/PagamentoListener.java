@@ -21,7 +21,7 @@ public class PagamentoListener {
         String pedidoId = pedido.getString("pedidoId");
         double valorTotal = ((Number) pedido.get("valorTotal")).doubleValue();
 
-        // Simulação de erro exigida pelo enunciado (valor negativo -> DLQ)
+        
         if (valorTotal < 0) {
             System.out.println("[Pagamento] ERRO! Valor negativo (" + valorTotal + ") no pedido " + pedidoId);
             rabbitTemplate.convertAndSend("fila.email", "Pedido #" + pedidoId + ": Pagamento RECUSADO (valor inválido).");
@@ -29,9 +29,9 @@ public class PagamentoListener {
         }
 
         System.out.println("[Pagamento] Pagamento de R$ " + valorTotal + " APROVADO para o pedido " + pedidoId);
-        // Passo 8
+        
         rabbitTemplate.convertAndSend("fila.email", "Pedido #" + pedidoId + ": Pagamento APROVADO!");
-        // Passos 9 e 12 (Coreografia)
+        
         rabbitTemplate.convertAndSend("fila.fiscal", mensagemJson);
         rabbitTemplate.convertAndSend("fila.estoque", mensagemJson);
         rabbitTemplate.convertAndSend("fila.entrega", mensagemJson);

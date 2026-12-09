@@ -18,7 +18,7 @@ public class FiscalListener {
     public void emitirNotaFiscal(String mensagemJson) {
         String pedidoId = Document.parse(mensagemJson).getString("pedidoId");
         System.out.println("[Fiscal Service] Nota Fiscal gerada para o pedido: " + pedidoId);
-        // Passo 11
+        
         rabbitTemplate.convertAndSend("fila.email", "Pedido #" + pedidoId + ": Sua Nota Fiscal Eletrônica (NF-e) foi emitida!");
     }
 }
